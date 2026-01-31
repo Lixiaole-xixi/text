@@ -1,0 +1,1544 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>房屋持有成本计算器 - 实时盈亏分析版</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; }
+        body { background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%); min-height: 100vh; padding: 20px; color: #333; }
+        .container { max-width: 1400px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+        
+        /* 头部样式 */
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+            text-align: center;
+        }
+        .header-content { max-width: 800px; margin: 0 auto; }
+        .app-title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+        }
+        .app-subtitle { font-size: 1.1rem; opacity: 0.9; margin-bottom: 5px; }
+        .app-version {
+            font-size: 0.9rem;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 5px 15px;
+            border-radius: 20px;
+            display: inline-block;
+            margin-top: 10px;
+        }
+        
+        /* 主内容区域 */
+        .main-content { display: grid; grid-template-columns: 1fr 1.2fr; gap: 25px; }
+        @media (max-width: 1200px) { .main-content { grid-template-columns: 1fr; } }
+        .panel { background: white; border-radius: 20px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08); overflow: hidden; }
+        .input-panel, .result-panel { padding: 25px; }
+        
+        /* 面板标题 */
+        .panel-title {
+            font-size: 1.6rem;
+            font-weight: 600;
+            margin-bottom: 25px;
+            color: #333;
+            padding-bottom: 15px;
+            border-bottom: 3px solid #667eea;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        /* 输入组 */
+        .input-group { margin-bottom: 20px; }
+        .input-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #555;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .input-group input, .input-group select {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 1rem;
+            transition: all 0.3s;
+            background: #f9f9f9;
+        }
+        .input-group input:focus, .input-group select:focus {
+            outline: none;
+            border-color: #667eea;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.2);
+        }
+        .input-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        
+        /* 高亮提示 */
+        .highlight {
+            background: linear-gradient(135deg, #fff9e6, #ffecb3);
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            color: #856404;
+            margin-top: 8px;
+            border-left: 3px solid #ffc107;
+        }
+        
+        /* 按钮组 */
+        .button-group { display: flex; gap: 15px; margin-top: 30px; }
+        .btn {
+            flex: 1;
+            padding: 16px 20px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        .btn-primary { background: linear-gradient(135deg, #667eea, #764ba2); color: white; }
+        .btn-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4); }
+        .btn-secondary { background: #f8f9fa; color: #666; border: 2px solid #e0e0e0; }
+        .btn-secondary:hover { background: #e9ecef; }
+        
+        /* 标签页 */
+        .tabs-container { width: 100%; }
+        .tabs-header {
+            display: flex;
+            background: #f8f9fa;
+            border-radius: 12px 12px 0 0;
+            overflow: hidden;
+            border-bottom: 2px solid #e9ecef;
+        }
+        .tab-button {
+            flex: 1;
+            padding: 18px 20px;
+            background: none;
+            border: none;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #666;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        .tab-button:hover { background: rgba(102, 126, 234, 0.1); color: #667eea; }
+        .tab-button.active { background: white; color: #667eea; border-bottom: 3px solid #667eea; }
+        .tab-content { display: none; animation: fadeIn 0.5s ease; }
+        .tab-content.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        /* 结果卡片 */
+        .result-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            border-left: 5px solid #667eea;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .result-card:hover { transform: translateY(-3px); box-shadow: 0 10px 20px rgba(0,0,0,0.1); }
+        .result-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #eee;
+        }
+        .result-icon {
+            font-size: 1.5rem;
+            color: #667eea;
+            background: rgba(102, 126, 234, 0.1);
+            padding: 12px;
+            border-radius: 12px;
+        }
+        .result-title { font-size: 1.3rem; font-weight: 600; color: #333; }
+        
+        /* 网格布局 */
+        .grid-2, .grid-3 { display: grid; gap: 20px; margin-top: 15px; }
+        .grid-2 { grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+        .grid-3 { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+        
+        /* 统计框 */
+        .stat-box {
+            background: linear-gradient(135deg, #f8f9fa, white);
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid #eee;
+            transition: all 0.3s ease;
+            min-height: 150px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .stat-box:hover { border-color: #667eea; box-shadow: 0 5px 10px rgba(0,0,0,0.05); }
+        .stat-label { font-size: 0.9rem; color: #666; margin-bottom: 8px; font-weight: 500; }
+        .stat-value { font-size: 1.8rem; font-weight: 700; color: #333; font-family: 'Courier New', monospace; }
+        .stat-desc { font-size: 0.85rem; color: #888; margin-top: 5px; }
+        
+        /* 税费公式 */
+        .tax-formula {
+            font-size: 0.8rem;
+            color: #2196f3;
+            background: rgba(33, 150, 243, 0.1);
+            padding: 5px 8px;
+            border-radius: 4px;
+            margin-top: 8px;
+            font-family: 'Courier New', monospace;
+            border-left: 3px solid #2196f3;
+        }
+        .tax-module .tax-formula { color: white; background: rgba(255, 255, 255, 0.2); }
+        
+        /* 成本分类 */
+        .cost-categories { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin-top: 20px; }
+        .cost-category { background: linear-gradient(135deg, #f8f9fa, white); padding: 20px; border-radius: 10px; border: 1px solid #eee; }
+        .category-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+        .cost-item { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #f5f5f5; }
+        .cost-item:last-child { border-bottom: none; }
+        .cost-item .label { color: #666; }
+        .cost-item .value { font-weight: 600; color: #333; font-family: 'Courier New', monospace; }
+        .cost-total {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        /* 消息框 */
+        .message-box {
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 25px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            animation: slideIn 0.5s ease;
+        }
+        @keyframes slideIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        .message-success { background: linear-gradient(135deg, #d4edda, #c3e6cb); border-left: 5px solid #28a745; color: #155724; }
+        .message-warning { background: linear-gradient(135deg, #fff3cd, #ffeaa7); border-left: 5px solid #ffc107; color: #856404; }
+        .message-error { background: linear-gradient(135deg, #f8d7da, #f5c6cb); border-left: 5px solid #dc3545; color: #721c24; }
+        .message-icon { font-size: 1.5rem; }
+        
+        /* 数据表格 */
+        .data-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            margin-top: 15px;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 5px 10px rgba(0,0,0,0.05);
+        }
+        .data-table thead { background: linear-gradient(135deg, #f8f9fa, #e9ecef); }
+        .data-table th { padding: 16px; text-align: left; font-weight: 600; color: #555; border-bottom: 2px solid #ddd; }
+        .data-table td { padding: 14px 16px; border-bottom: 1px solid #eee; color: #555; }
+        .data-table tbody tr:hover { background: rgba(102, 126, 234, 0.05); }
+        .tax-module { background: linear-gradient(135deg, #81c784, #4caf50); color: white; border: 2px solid #388e3c; }
+        
+        /* 保本价格框 */
+        .breakeven-box {
+            background: linear-gradient(135deg, #e3f2fd, #bbdefb);
+            border: 2px solid #2196f3;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 10px;
+            transition: all 0.3s ease;
+        }
+        .breakeven-value {
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: #1976d2;
+            font-family: 'Courier New', monospace;
+            text-align: center;
+            margin: 10px 0;
+            transition: color 0.3s ease;
+        }
+        .breakeven-label { text-align: center; color: #1565c0; font-size: 0.9rem; }
+        
+        /* 政策卡片 */
+        .policy-card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            border-left: 4px solid #4caf50;
+        }
+        .policy-header { display: flex; align-items: center; gap: 12px; margin-bottom: 15px; }
+        .policy-icon {
+            font-size: 1.5rem;
+            color: #4caf50;
+            background: rgba(76, 175, 80, 0.1);
+            padding: 10px;
+            border-radius: 10px;
+        }
+        .policy-title { font-size: 1.2rem; font-weight: 600; color: #333; }
+        .policy-content { color: #555; line-height: 1.7; }
+        .policy-note {
+            background: linear-gradient(135deg, #fff8e1, #ffecb3);
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #ff9800;
+            margin-top: 15px;
+            color: #856404;
+        }
+        .policy-warning {
+            background: linear-gradient(135deg, #ffebee, #ffcdd2);
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #f44336;
+            margin-top: 15px;
+            color: #721c24;
+        }
+        
+        /* 页脚 */
+        .footer {
+            text-align: center;
+            padding: 25px;
+            color: #666;
+            font-size: 0.9rem;
+            border-top: 1px solid #eee;
+            background: white;
+            border-radius: 0 0 20px 20px;
+            margin-top: 20px;
+        }
+        
+        /* 公式提示 */
+        .formula-hint {
+            font-size: 0.8rem;
+            color: #666;
+            background: #f8f9fa;
+            padding: 3px 6px;
+            border-radius: 4px;
+            margin-left: 5px;
+            font-family: 'Courier New', monospace;
+        }
+        
+        /* 盈亏颜色 */
+        .profit-positive { color: #28a745; }
+        .profit-negative { color: #dc3545; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 头部 -->
+        <header class="header">
+            <div class="header-content">
+                <h1 class="app-title">
+                    <i class="fas fa-calculator"></i>
+                    房屋持有成本计算器
+                </h1>
+                <p class="app-subtitle">智能计算房屋投资成本、贷款利息与投资收益，实时盈亏分析</p>
+                <span class="app-version">实时盈亏分析版 • 2024年更新</span>
+            </div>
+        </header>
+        
+        <!-- 主内容区域 -->
+        <div class="main-content">
+            <!-- 左侧输入面板 -->
+            <div class="panel input-panel">
+                <h2 class="panel-title">
+                    <i class="fas fa-sliders-h"></i>
+                    参数设置
+                </h2>
+                
+                <!-- 基本参数 -->
+                <div class="input-group">
+                    <label for="housePrice">
+                        <i class="fas fa-home"></i> 房屋总价（元）
+                    </label>
+                    <input type="number" id="housePrice" value="0" min="0" step="10000">
+                </div>
+                
+                <div class="input-row">
+                    <div class="input-group">
+                        <label for="downPayment"><i class="fas fa-money-check-alt"></i> 首付金额（元）</label>
+                        <input type="number" id="downPayment" value="0" min="0" step="10000">
+                    </div>
+                    <div class="input-group">
+                        <label for="decorationCost"><i class="fas fa-paint-roller"></i> 装修费用（元）</label>
+                        <input type="number" id="decorationCost" value="0" min="0" step="10000">
+                    </div>
+                </div>
+                
+                <!-- 房屋信息 -->
+                <h3 class="panel-title" style="font-size: 1.2rem; margin-top: 10px;">
+                    <i class="fas fa-building"></i> 房屋信息
+                </h3>
+                
+                <div class="input-row">
+                    <div class="input-group">
+                        <label for="houseArea"><i class="fas fa-arrows-alt-h"></i> 房屋面积（㎡）</label>
+                        <input type="number" id="houseArea" value="0" min="0" step="1">
+                    </div>
+                    <div class="input-group">
+                        <label for="propertyFee"><i class="fas fa-concierge-bell"></i> 物业费（元/㎡/月）</label>
+                        <input type="number" id="propertyFee" value="3" min="0" step="0.1">
+                    </div>
+                </div>
+                
+                <!-- 贷款信息 -->
+                <h3 class="panel-title" style="font-size: 1.2rem; margin-top: 10px;">
+                    <i class="fas fa-landmark"></i> 贷款信息
+                </h3>
+                
+                <div class="input-row">
+                    <div class="input-group">
+                        <label for="commercialLoan"><i class="fas fa-university"></i> 商业贷款（元）</label>
+                        <input type="number" id="commercialLoan" value="0" min="0" step="10000">
+                    </div>
+                    <div class="input-group">
+                        <label for="commercialRate"><i class="fas fa-percentage"></i> 商业贷款利率（%）</label>
+                        <input type="number" id="commercialRate" value="2.9" min="0" step="0.1" max="20">
+                    </div>
+                </div>
+                
+                <div class="input-row">
+                    <div class="input-group">
+                        <label for="providentLoan"><i class="fas fa-hand-holding-usd"></i> 公积金贷款（元）</label>
+                        <input type="number" id="providentLoan" value="0" min="0" step="10000">
+                    </div>
+                    <div class="input-group">
+                        <label for="providentRate"><i class="fas fa-percentage"></i> 公积金贷款利率（%）</label>
+                        <input type="number" id="providentRate" value="2.6" min="0" step="0.1" max="20">
+                    </div>
+                </div>
+                
+                <div class="input-group">
+                    <label for="loanYears"><i class="fas fa-calendar-alt"></i> 贷款年限（年）</label>
+                    <input type="number" id="loanYears" value="30" min="1" max="30">
+                </div>
+                
+                <!-- 时间信息 -->
+                <h3 class="panel-title" style="font-size: 1.2rem; margin-top: 10px;">
+                    <i class="fas fa-clock"></i> 时间信息
+                </h3>
+                
+                <div class="input-row">
+                    <div class="input-group">
+                        <label for="purchaseDate"><i class="fas fa-shopping-cart"></i> 购买日期</label>
+                        <input type="date" id="purchaseDate" value="2024-01-01">
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="handoverDate"><i class="fas fa-key"></i> 收房日期</label>
+                        <input type="date" id="handoverDate" value="2024-06-01">
+                    </div>
+                </div>
+                
+                <div class="input-row">
+                    <div class="input-group">
+                        <label for="loanStartDate"><i class="fas fa-calendar-check"></i> 贷款开始日期</label>
+                        <input type="date" id="loanStartDate" value="2024-02-01">
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="saleDate"><i class="fas fa-calendar-times"></i> 预计出售日期</label>
+                        <input type="date" id="saleDate" value="2026-12-01">
+                    </div>
+                </div>
+                
+                <!-- 保本价格模块 -->
+                <div class="input-group">
+                    <label><i class="fas fa-balance-scale"></i> 保本价格（元）</label>
+                    <div class="breakeven-box">
+                        <div class="breakeven-value" id="breakevenPriceDisplay">¥0.00</div>
+                        <div class="breakeven-label">根据当前参数计算的保本价格（总持有成本）</div>
+                    </div>
+                </div>
+                
+                <!-- 预计出售价格 -->
+                <div class="input-group">
+                    <label for="salePrice"><i class="fas fa-tag"></i> 预计出售价格（元）</label>
+                    <input type="number" id="salePrice" value="0" min="0" step="10000">
+                </div>
+                
+                <!-- 实时盈亏分析模块 -->
+                <div class="input-group">
+                    <label><i class="fas fa-chart-line"></i> 实时盈亏分析</label>
+                    <div class="breakeven-box" id="realTimeProfitLossBox" style="background: linear-gradient(135deg, #e3f2fd, #bbdefb); border: 2px solid #2196f3;">
+                        <div class="breakeven-value" id="realTimeProfitLossDisplay">¥0.00</div>
+                        <div class="breakeven-label" id="realTimeProfitLossLabel">
+                            <span id="profitLossStatus">盈亏状态</span> | 
+                            利润率: <span id="profitLossRate">0.00%</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 税费计算条件 -->
+                <h3 class="panel-title" style="font-size: 1.2rem; margin-top: 10px;">
+                    <i class="fas fa-file-invoice-dollar"></i> 税费计算条件
+                </h3>
+                
+                <div class="input-row">
+                    <div class="input-group">
+                        <label for="vatExempt"><i class="fas fa-calendar-check"></i> 是否满两年</label>
+                        <select id="vatExempt">
+                            <option value="auto">自动计算</option>
+                            <option value="yes">是（免征增值税）</option>
+                            <option value="no">否（需交增值税）</option>
+                        </select>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="personalTaxExempt"><i class="fas fa-home"></i> 是否满五唯一</label>
+                        <select id="personalTaxExempt">
+                            <option value="auto">自动计算</option>
+                            <option value="yes">是（免征个税）</option>
+                            <option value="no">否（需交个税）</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <!-- 收房费用 -->
+                <h3 class="panel-title" style="font-size: 1.2rem; margin-top: 10px;">
+                    <i class="fas fa-tools"></i> 收房费用
+                </h3>
+                
+                <div class="input-row">
+                    <div class="input-group">
+                        <label for="maintenanceFund"><i class="fas fa-toolbox"></i> 维修基金（元/㎡）</label>
+                        <input type="number" id="maintenanceFund" value="60" min="0" step="1">
+                        <div class="highlight">电梯住宅标准通常为60-120元/㎡</div>
+                    </div>
+                    <div class="input-group">
+                        <label for="otherFees"><i class="fas fa-receipt"></i> 其他杂费（元）</label>
+                        <input type="number" id="otherFees" value="1000" min="0" step="100">
+                    </div>
+                </div>
+                
+                <!-- 操作按钮 -->
+                <div class="button-group">
+                    <button class="btn btn-primary" id="calculateBtn">
+                        <i class="fas fa-calculator"></i> 计算成本
+                    </button>
+                    <button class="btn btn-secondary" id="resetBtn">
+                        <i class="fas fa-redo"></i> 重置参数
+                    </button>
+                </div>
+            </div>
+            
+            <!-- 右侧结果面板 -->
+            <div class="panel result-panel">
+                <h2 class="panel-title">
+                    <i class="fas fa-chart-line"></i>
+                    计算结果
+                </h2>
+                
+                <!-- 标签页导航 -->
+                <div class="tabs-container">
+                    <div class="tabs-header">
+                        <button class="tab-button active" data-tab="calculation">
+                            <i class="fas fa-calculator"></i> 计算结果
+                        </button>
+                        <button class="tab-button" data-tab="policy">
+                            <i class="fas fa-file-contract"></i> 税费政策
+                        </button>
+                    </div>
+                    
+                    <!-- 计算结果标签页 -->
+                    <div class="tab-content active" id="calculationTab">
+                        <!-- 计算状态 -->
+                        <div id="calculationStatus" style="display: none;">
+                            <div class="message-box" id="statusMessage">
+                                <!-- 状态消息将在这里显示 -->
+                            </div>
+                        </div>
+                        
+                        <!-- 成本明细 -->
+                        <div class="result-card" id="costBreakdownCard" style="display: none;">
+                            <div class="result-header">
+                                <div class="result-icon"><i class="fas fa-receipt"></i></div>
+                                <h3 class="result-title">成本明细</h3>
+                            </div>
+                            <div class="cost-categories" id="costBreakdown">
+                                <!-- 成本明细将在这里动态生成 -->
+                            </div>
+                        </div>
+                        
+                        <!-- 贷款计算结果 -->
+                        <div class="result-card" id="loanResultsCard" style="display: none;">
+                            <div class="result-header">
+                                <div class="result-icon"><i class="fas fa-file-invoice-dollar"></i></div>
+                                <h3 class="result-title">贷款计算结果（每月需还款金额）</h3>
+                            </div>
+                            <div class="grid-2" id="loanResults">
+                                <!-- 贷款结果将在这里动态生成 -->
+                            </div>
+                        </div>
+                        
+                        <!-- 利息明细 -->
+                        <div class="result-card" id="interestTableCard" style="display: none;">
+                            <div class="result-header">
+                                <div class="result-icon"><i class="fas fa-calendar-alt"></i></div>
+                                <h3 class="result-title">到出售时累计利息明细</h3>
+                            </div>
+                            <div>
+                                <table class="data-table" id="interestTable">
+                                    <thead>
+                                        <tr>
+                                            <th>年份</th>
+                                            <th>利息（元）</th>
+                                            <th>累计利息（元）</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="interestDetails">
+                                        <!-- 利息明细将在这里动态生成 -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        
+                        <!-- 税费计算 -->
+                        <div class="result-card" id="taxResultsCard" style="display: none;">
+                            <div class="result-header">
+                                <div class="result-icon"><i class="fas fa-receipt"></i></div>
+                                <h3 class="result-title">出售税费计算（详见税费说明）</h3>
+                            </div>
+                            <div class="grid-2" id="taxResults">
+                                <!-- 税费结果将在这里动态生成 -->
+                            </div>
+                        </div>
+                        
+                        <!-- 持有成本与盈亏分析 -->
+                        <div class="result-card" id="summaryResultsCard" style="display: none;">
+                            <div class="result-header">
+                                <div class="result-icon"><i class="fas fa-balance-scale"></i></div>
+                                <h3 class="result-title">持有成本与盈亏分析</h3>
+                            </div>
+                            <div class="grid-3" id="summaryResults">
+                                <!-- 摘要结果将在这里动态生成 -->
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 税费政策标签页 -->
+                    <div class="tab-content" id="policyTab">
+                        <div class="result-card">
+                            <div class="result-header">
+                                <div class="result-icon"><i class="fas fa-map-marker-alt"></i></div>
+                                <h3 class="result-title">房屋出售税费政策说明</h3>
+                            </div>
+                            <p style="color: #666; margin-bottom: 20px;">本页面提供房屋出售相关的税费政策说明，数据更新至2024年，仅供参考。实际政策以当地税务机关最新规定为准。</p>
+                            
+                            <!-- 增值税政策 -->
+                            <div class="policy-card">
+                                <div class="policy-header">
+                                    <div class="policy-icon"><i class="fas fa-percentage"></i></div>
+                                    <h4 class="policy-title">增值税及附加税</h4>
+                                </div>
+                                <div class="policy-content">
+                                    <p><strong>政策规定：</strong>根据《营业税改征增值税试点实施办法》，个人出售住房涉及增值税及附加税。</p>
+                                    <p><strong>税率：</strong>增值税税率5%，加上附加税（城市维护建设税、教育费附加、地方教育附加）合计约0.3%，总计5.3%。</p>
+                                    <p><strong>计算公式：</strong>应纳增值税 = (出售价格 - 购买价格) × 5.3%</p>
+                                    <p><strong>免征条件：</strong>个人出售购买2年以上（含2年）的住房，免征增值税。</p>
+                                    <div class="policy-note">
+                                        <p><i class="fas fa-info-circle"></i> <strong>注意事项：</strong></p>
+                                        <ul style="margin-left: 20px; margin-top: 10px;">
+                                            <li>持有时间从购买日期（房产证或购房合同登记日期）起算</li>
+                                            <li>需提供购房发票、契税完税证明等原始凭证</li>
+                                            <li>如无法提供原始凭证，税务机关可能按核定方式征收</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- 个人所得税政策 -->
+                            <div class="policy-card">
+                                <div class="policy-header">
+                                    <div class="policy-icon"><i class="fas fa-user-tag"></i></div>
+                                    <h4 class="policy-title">个人所得税</h4>
+                                </div>
+                                <div class="policy-content">
+                                    <p><strong>政策规定：</strong>根据《个人所得税法》及其实施条例，个人转让住房所得需缴纳个人所得税。</p>
+                                    <p><strong>征收方式：</strong>两种方式，从低计征：</p>
+                                    <ol style="margin-left: 20px; margin-top: 10px;">
+                                        <li><strong>差额征收：</strong>按(转让收入 - 房屋原值 - 合理费用) × 20%计算</li>
+                                        <li><strong>核定征收：</strong>按转让收入 × 1%计算（普通住宅）</li>
+                                    </ol>
+                                    <p><strong>计算公式：</strong>个人所得税 = min{(出售价格 - 购买价格 - 装修费用) × 20%, 出售价格 × 1%}</p>
+                                    <p><strong>免征条件：</strong>个人转让自用5年以上，并且是家庭唯一生活用房取得的所得，免征个人所得税。</p>
+                                </div>
+                            </div>
+                            
+                            <!-- 契税政策 -->
+                            <div class="policy-card">
+                                <div class="policy-header">
+                                    <div class="policy-icon"><i class="fas fa-file-signature"></i></div>
+                                    <h4 class="policy-title">契税（买方承担）</h4>
+                                </div>
+                                <div class="policy-content">
+                                    <p><strong>政策规定：</strong>根据《中华人民共和国契税法》，房屋买卖时买方需缴纳契税。</p>
+                                    <p><strong>征收标准：</strong>契税税率：</p>
+                                    <ul style="margin-left: 20px; margin-top: 10px;">
+                                        <li>家庭首套住房：90㎡以下1%，90㎡以上1.5%</li>
+                                        <li>家庭二套住房：90㎡以下1%，90㎡以上2%</li>
+                                        <li>家庭三套及以上：统一为3%</li>
+                                    </ul>
+                                    <p><strong>计算公式：</strong>应纳契税 = 房屋成交价格 × 适用税率</p>
+                                    <div class="policy-note">
+                                        <p><i class="fas fa-info-circle"></i> <strong>各地特殊政策：</strong></p>
+                                        <ul style="margin-left: 20px; margin-top: 10px;">
+                                            <li>对个人购买家庭唯一住房，面积在90㎡及以下的，减按1%征收契税</li>
+                                            <li>对个人购买家庭唯一住房，面积在90㎡以上的，减按1.5%征收契税</li>
+                                            <li>对个人购买家庭第二套改善性住房，面积在90㎡及以下的，减按1%征收契税</li>
+                                            <li>对个人购买家庭第二套改善性住房，面积在90㎡以上的，减按2%征收契税</li>
+                                            <li>购买第三套及以上住房，按3%税率征收契税</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- 政策要点总结 -->
+                            <div class="policy-card">
+                                <div class="policy-header">
+                                    <div class="policy-icon"><i class="fas fa-lightbulb"></i></div>
+                                    <h4 class="policy-title">税费政策要点总结</h4>
+                                </div>
+                                <div class="policy-content">
+                                    <ol style="margin-left: 20px; margin-top: 10px;">
+                                        <li><strong>满两年：</strong>免征增值税，可大幅降低交易成本</li>
+                                        <li><strong>满五唯一：</strong>免征个人所得税，进一步降低税费</li>
+                                        <li><strong>契税由买方承担：</strong>本计算器中契税仅作参考，实际由买方缴纳</li>
+                                        <li><strong>合理规划：</strong>如接近满两年或满五年，可考虑适当延迟交易</li>
+                                        <li><strong>凭证保存：</strong>妥善保管购房发票、契税票、装修发票等原始凭证</li>
+                                        <li><strong>提前咨询：</strong>交易前咨询当地税务局获取最新政策</li>
+                                    </ol>
+                                    <div class="policy-warning">
+                                        <p><i class="fas fa-exclamation-triangle"></i> <strong>重要提示：</strong></p>
+                                        <p>税费政策可能调整，本信息仅供参考。实际交易前，请务必咨询当地税务局或专业税务顾问，以获取最新、最准确的税费信息。</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 页脚 -->
+        <footer class="footer">
+            <p>© 2024 房屋持有成本计算器 • 实时盈亏分析版 • 本工具计算结果仅供参考，实际费用可能因地区政策、银行规定等因素有所不同</p>
+            <p style="margin-top: 10px; font-size: 0.8rem; color: #888;">提示：所有数值输入框已重置为0，请根据您的实际情况填写</p>
+        </footer>
+    </div>
+
+    <script>
+        // 工具函数：格式化数字为千分位
+        function formatNumber(num) {
+            if (num === null || num === undefined || isNaN(num)) {
+                return "¥0.00";
+            }
+            return "¥" + parseFloat(num).toFixed(2).replace(/\d(?=(\d{3})+\.)/g, '$&,');
+        }
+        
+        // 计算等额本息月供
+        function calculateMonthlyPayment(principal, annualRate, years) {
+            if (!principal || !annualRate || !years || annualRate <= 0 || years <= 0 || principal <= 0) {
+                return 0;
+            }
+            
+            const monthlyRate = annualRate / 100 / 12;
+            const months = years * 12;
+            
+            if (monthlyRate === 0) {
+                return principal / months;
+            }
+            
+            return principal * monthlyRate * Math.pow(1 + monthlyRate, months) / 
+                   (Math.pow(1 + monthlyRate, months) - 1);
+        }
+        
+        // 计算两个日期之间的月份数
+        function monthsBetweenDates(startDate, endDate) {
+            const start = new Date(startDate);
+            const end = new Date(endDate);
+            
+            if (isNaN(start.getTime()) || isNaN(end.getTime())) {
+                return 0;
+            }
+            
+            let months = (end.getFullYear() - start.getFullYear()) * 12;
+            months -= start.getMonth();
+            months += end.getMonth();
+            
+            return months <= 0 ? 0 : months;
+        }
+        
+        // 计算持有年限
+        function yearsBetweenDates(startDate, endDate) {
+            const start = new Date(startDate);
+            const end = new Date(endDate);
+            
+            if (isNaN(start.getTime()) || isNaN(end.getTime())) {
+                return 0;
+            }
+            
+            const diffTime = Math.abs(end - start);
+            const diffDays = diffTime / (1000 * 60 * 60 * 24);
+            return diffDays / 365.25;
+        }
+        
+        // 计算利息明细
+        function calculateInterestDetails(principal, rate, years, startDate, endDate) {
+            if (!principal || principal <= 0 || !rate || rate <= 0 || !years || years <= 0) {
+                return { annualInterests: {}, totalInterest: 0 };
+            }
+            
+            const start = new Date(startDate);
+            const end = new Date(endDate);
+            const annualRate = rate / 100;
+            const monthlyRate = annualRate / 12;
+            const totalMonths = years * 12;
+            
+            let remainingPrincipal = principal;
+            const annualInterests = {};
+            const endYear = end.getFullYear();
+            const startYear = start.getFullYear();
+            
+            // 初始化每年利息
+            for (let year = startYear; year <= endYear; year++) {
+                annualInterests[year] = 0;
+            }
+            
+            // 计算每月利息
+            const monthlyPayment = calculateMonthlyPayment(principal, rate, years);
+            
+            for (let month = 0; month < totalMonths; month++) {
+                const currentDate = new Date(start);
+                currentDate.setMonth(start.getMonth() + month);
+                
+                if (currentDate > end) {
+                    break;
+                }
+                
+                const currentYear = currentDate.getFullYear();
+                const monthInterest = remainingPrincipal * monthlyRate;
+                const monthPrincipal = monthlyPayment - monthInterest;
+                
+                if (annualInterests[currentYear] !== undefined) {
+                    annualInterests[currentYear] += monthInterest;
+                }
+                
+                remainingPrincipal -= monthPrincipal;
+                
+                if (remainingPrincipal <= 0) {
+                    remainingPrincipal = 0;
+                    break;
+                }
+            }
+            
+            // 计算总利息
+            let totalInterest = 0;
+            Object.values(annualInterests).forEach(interest => {
+                totalInterest += interest;
+            });
+            
+            return { annualInterests, totalInterest };
+        }
+        
+        // 更新实时盈亏分析模块
+        function updateRealTimeProfitLoss(profitLossData) {
+            const profitLossDisplay = document.getElementById('realTimeProfitLossDisplay');
+            const profitLossStatus = document.getElementById('profitLossStatus');
+            const profitLossRate = document.getElementById('profitLossRate');
+            const profitLossBox = document.getElementById('realTimeProfitLossBox');
+            
+            if (!profitLossDisplay || !profitLossStatus || !profitLossRate || !profitLossBox) {
+                return;
+            }
+            
+            const profitLossAmount = profitLossData.amount;
+            const profitLossRateValue = profitLossData.rate;
+            
+            // 格式化显示
+            profitLossDisplay.textContent = formatNumber(profitLossAmount);
+            
+            // 设置盈亏状态和颜色
+            if (profitLossAmount >= 0) {
+                profitLossStatus.textContent = "盈利";
+                profitLossStatus.style.color = "#28a745";
+                profitLossDisplay.style.color = "#28a745";
+                profitLossRate.style.color = "#28a745";
+                profitLossBox.style.background = "linear-gradient(135deg, #d4edda, #c3e6cb)";
+                profitLossBox.style.border = "2px solid #28a745";
+            } else {
+                profitLossStatus.textContent = "亏损";
+                profitLossStatus.style.color = "#dc3545";
+                profitLossDisplay.style.color = "#dc3545";
+                profitLossRate.style.color = "#dc3545";
+                profitLossBox.style.background = "linear-gradient(135deg, #f8d7da, #f5c6cb)";
+                profitLossBox.style.border = "2px solid #dc3545";
+            }
+            
+            // 设置利润率
+            profitLossRate.textContent = profitLossRateValue.toFixed(2) + "%";
+        }
+        
+        // 重置实时盈亏分析模块
+        function resetRealTimeProfitLoss() {
+            const profitLossDisplay = document.getElementById('realTimeProfitLossDisplay');
+            const profitLossStatus = document.getElementById('profitLossStatus');
+            const profitLossRate = document.getElementById('profitLossRate');
+            const profitLossBox = document.getElementById('realTimeProfitLossBox');
+            
+            if (!profitLossDisplay || !profitLossStatus || !profitLossRate || !profitLossBox) {
+                return;
+            }
+            
+            profitLossDisplay.textContent = '¥0.00';
+            profitLossStatus.textContent = "盈亏状态";
+            profitLossRate.textContent = "0.00%";
+            
+            // 重置样式
+            profitLossStatus.style.color = "";
+            profitLossDisplay.style.color = "";
+            profitLossRate.style.color = "";
+            profitLossBox.style.background = "linear-gradient(135deg, #e3f2fd, #bbdefb)";
+            profitLossBox.style.border = "2px solid #2196f3";
+        }
+        
+        // 计算持有成本
+        function calculateHoldingCost() {
+            try {
+                // 获取输入值
+                const housePrice = parseFloat(document.getElementById('housePrice').value) || 0;
+                const downPayment = parseFloat(document.getElementById('downPayment').value) || 0;
+                const commercialLoan = parseFloat(document.getElementById('commercialLoan').value) || 0;
+                const commercialRate = parseFloat(document.getElementById('commercialRate').value) || 0;
+                const providentLoan = parseFloat(document.getElementById('providentLoan').value) || 0;
+                const providentRate = parseFloat(document.getElementById('providentRate').value) || 0;
+                const loanYears = parseInt(document.getElementById('loanYears').value) || 0;
+                const decorationCost = parseFloat(document.getElementById('decorationCost').value) || 0;
+                const houseArea = parseFloat(document.getElementById('houseArea').value) || 0;
+                const propertyFee = parseFloat(document.getElementById('propertyFee').value) || 0;
+                const purchaseDate = document.getElementById('purchaseDate').value;
+                const handoverDate = document.getElementById('handoverDate').value;
+                const loanStartDate = document.getElementById('loanStartDate').value;
+                const saleDate = document.getElementById('saleDate').value;
+                const salePrice = parseFloat(document.getElementById('salePrice').value) || 0;
+                const maintenanceFund = parseFloat(document.getElementById('maintenanceFund').value) || 0;
+                const otherFees = parseFloat(document.getElementById('otherFees').value) || 0;
+                
+                // 获取税费计算条件
+                const vatExempt = document.getElementById('vatExempt').value;
+                const personalTaxExempt = document.getElementById('personalTaxExempt').value;
+                
+                // 验证日期
+                if (!purchaseDate || !handoverDate || !loanStartDate || !saleDate) {
+                    throw new Error("请填写完整的日期信息");
+                }
+                
+                // 计算持有年限
+                const holdingYears = yearsBetweenDates(purchaseDate, saleDate);
+                
+                // 计算收房相关费用
+                // 1. 住宅专项维修基金
+                const maintenanceFundTotal = houseArea * maintenanceFund;
+                
+                // 2. 物业费（从收房到出售）
+                const propertyMonths = monthsBetweenDates(handoverDate, saleDate);
+                const propertyFeeTotal = houseArea * propertyFee * propertyMonths;
+                
+                // 3. 其他杂费
+                const otherFeesTotal = otherFees;
+                
+                // 收房总费用
+                const handoverCostTotal = maintenanceFundTotal + propertyFeeTotal + otherFeesTotal;
+                
+                // 计算贷款期间（从贷款开始到出售）
+                const loanMonths = monthsBetweenDates(loanStartDate, saleDate);
+                
+                // 计算商业贷款利息
+                const commercialInterest = calculateInterestDetails(commercialLoan, commercialRate, loanYears, loanStartDate, saleDate);
+                const commercialTotalInterest = commercialInterest.totalInterest;
+                const commercialAnnualInterests = commercialInterest.annualInterests;
+                
+                // 计算公积金贷款利息
+                const providentInterest = calculateInterestDetails(providentLoan, providentRate, loanYears, loanStartDate, saleDate);
+                const providentTotalInterest = providentInterest.totalInterest;
+                const providentAnnualInterests = providentInterest.annualInterests;
+                
+                // 合并利息
+                const annualInterests = {};
+                const allYears = new Set([
+                    ...Object.keys(commercialAnnualInterests),
+                    ...Object.keys(providentAnnualInterests)
+                ]);
+                
+                let cumulativeInterest = 0;
+                allYears.forEach(year => {
+                    const comInterest = commercialAnnualInterests[year] || 0;
+                    const provInterest = providentAnnualInterests[year] || 0;
+                    annualInterests[year] = comInterest + provInterest;
+                    cumulativeInterest += annualInterests[year];
+                });
+                
+                // 计算月供
+                const commercialMonthly = calculateMonthlyPayment(commercialLoan, commercialRate, loanYears);
+                const providentMonthly = calculateMonthlyPayment(providentLoan, providentRate, loanYears);
+                const totalMonthly = commercialMonthly + providentMonthly;
+                
+                // 计算出售税费
+                let vat = 0;
+                let vatCondition = "免征";
+                let vatFormula = "免征（已满两年）";
+                
+                if (vatExempt === 'auto') {
+                    if (holdingYears < 2) {
+                        vat = Math.max(0, (salePrice - housePrice) * 0.053);
+                        vatCondition = "未满两年，需缴纳";
+                        vatFormula = `(售价${formatNumber(salePrice)} - 购价${formatNumber(housePrice)}) × 5.3%`;
+                    } else {
+                        vatCondition = "已满两年，免征";
+                        vatFormula = "免征（已满两年）";
+                    }
+                } else if (vatExempt === 'no') {
+                    vat = Math.max(0, (salePrice - housePrice) * 0.053);
+                    vatCondition = "手动选择需缴纳";
+                    vatFormula = `(售价${formatNumber(salePrice)} - 购价${formatNumber(housePrice)}) × 5.3%`;
+                } else {
+                    vatCondition = "手动选择免征";
+                    vatFormula = "免征（用户选择）";
+                }
+                
+                // 个人所得税
+                let personalTax = 0;
+                let personalTaxCondition = "免征";
+                let personalTaxFormula = "免征（满五唯一）";
+                
+                if (personalTaxExempt === 'auto') {
+                    if (holdingYears < 5) {
+                        const personalTaxMethod1 = Math.max(0, (salePrice - housePrice - decorationCost) * 0.2);
+                        const personalTaxMethod2 = salePrice * 0.01;
+                        personalTax = personalTaxMethod1 > 0 ? Math.min(personalTaxMethod1, personalTaxMethod2) : 0;
+                        personalTaxCondition = "未满五年唯一，需缴纳";
+                        
+                        if (personalTaxMethod1 <= personalTaxMethod2) {
+                            personalTaxFormula = `(售价${formatNumber(salePrice)} - 购价${formatNumber(housePrice)} - 装修${formatNumber(decorationCost)}) × 20%`;
+                        } else {
+                            personalTaxFormula = `售价${formatNumber(salePrice)} × 1%（核定征收）`;
+                        }
+                    } else {
+                        personalTaxCondition = "已满五年唯一，免征";
+                        personalTaxFormula = "免征（满五唯一）";
+                    }
+                } else if (personalTaxExempt === 'no') {
+                    const personalTaxMethod1 = Math.max(0, (salePrice - housePrice - decorationCost) * 0.2);
+                    const personalTaxMethod2 = salePrice * 0.01;
+                    personalTax = personalTaxMethod1 > 0 ? Math.min(personalTaxMethod1, personalTaxMethod2) : 0;
+                    personalTaxCondition = "手动选择需缴纳";
+                    
+                    if (personalTaxMethod1 <= personalTaxMethod2) {
+                        personalTaxFormula = `(售价${formatNumber(salePrice)} - 购价${formatNumber(housePrice)} - 装修${formatNumber(decorationCost)}) × 20%`;
+                    } else {
+                        personalTaxFormula = `售价${formatNumber(salePrice)} × 1%（核定征收）`;
+                    }
+                } else {
+                    personalTaxCondition = "手动选择免征";
+                    personalTaxFormula = "免征（用户选择）";
+                }
+                
+                // 中介费：按售价的2%
+                const agencyFee = salePrice * 0.02;
+                const agencyFormula = `售价${formatNumber(salePrice)} × 2%`;
+                
+                // 契税：买方承担，按售价的1.5%计算（首套房>90㎡标准）
+                const deedTax = salePrice * 0.015;
+                const deedFormula = `售价${formatNumber(salePrice)} × 1.5%（首套房>90㎡）`;
+                
+                // 其他费用
+                const otherTaxFees = 1280;
+                
+                // 总税费（卖方承担）
+                const totalTax = vat + personalTax + agencyFee + otherTaxFees;
+                
+                // 计算持有成本
+                const holdingCostWithoutTax = housePrice + decorationCost + cumulativeInterest + handoverCostTotal;
+                const totalHoldingCost = holdingCostWithoutTax + totalTax;
+                
+                // 计算盈亏
+                const profitLoss = salePrice - totalHoldingCost;
+                const profitLossRate = totalHoldingCost > 0 ? (profitLoss / totalHoldingCost) * 100 : 0;
+                const breakevenPrice = totalHoldingCost;
+                
+                return {
+                    // 贷款信息
+                    commercial: {
+                        monthly: commercialMonthly,
+                        totalInterest: commercialTotalInterest
+                    },
+                    provident: {
+                        monthly: providentMonthly,
+                        totalInterest: providentTotalInterest
+                    },
+                    combined: {
+                        monthly: totalMonthly,
+                        cumulativeInterest: cumulativeInterest
+                    },
+                    // 收房费用
+                    handoverCosts: {
+                        maintenanceFund: maintenanceFundTotal,
+                        propertyFee: propertyFeeTotal,
+                        otherFees: otherFeesTotal,
+                        total: handoverCostTotal
+                    },
+                    // 利息明细
+                    annualInterests: annualInterests,
+                    cumulativeInterest: cumulativeInterest,
+                    loanMonths: loanMonths, // 贷款期间（月数）
+                    // 税费
+                    taxes: {
+                        vat: vat,
+                        personalTax: personalTax,
+                        agencyFee: agencyFee,
+                        deedTax: deedTax,
+                        otherFees: otherTaxFees,
+                        totalTax: totalTax,
+                        vatCondition: vatCondition,
+                        personalTaxCondition: personalTaxCondition,
+                        vatFormula: vatFormula,
+                        personalTaxFormula: personalTaxFormula,
+                        agencyFormula: agencyFormula,
+                        deedFormula: deedFormula
+                    },
+                    // 持有成本
+                    costs: {
+                        housePrice: housePrice,
+                        decorationCost: decorationCost,
+                        cumulativeInterest: cumulativeInterest,
+                        handoverCostTotal: handoverCostTotal,
+                        holdingCostWithoutTax: holdingCostWithoutTax,
+                        totalHoldingCost: totalHoldingCost
+                    },
+                    // 盈亏分析
+                    profitLoss: {
+                        salePrice: salePrice,
+                        totalCost: totalHoldingCost,
+                        amount: profitLoss,
+                        rate: profitLossRate,
+                        breakevenPrice: breakevenPrice
+                    },
+                    // 基本参数
+                    params: {
+                        houseArea: houseArea,
+                        propertyFee: propertyFee,
+                        propertyMonths: propertyMonths
+                    }
+                };
+            } catch (error) {
+                console.error("计算错误:", error);
+                return null;
+            }
+        }
+        
+        // 显示计算结果
+        function displayResults() {
+            const statusDiv = document.getElementById('calculationStatus');
+            const messageDiv = document.getElementById('statusMessage');
+            
+            // 显示计算中消息
+            messageDiv.innerHTML = `
+                <i class="fas fa-spinner fa-spin message-icon"></i>
+                <div>
+                    <div style="font-weight: 600; margin-bottom: 5px;">正在计算...</div>
+                    <div>正在计算房屋持有成本，请稍候...</div>
+                </div>
+            `;
+            messageDiv.className = 'message-box';
+            statusDiv.style.display = 'block';
+            
+            // 延迟计算，确保UI更新
+            setTimeout(() => {
+                const results = calculateHoldingCost();
+                
+                if (!results) {
+                    messageDiv.innerHTML = `
+                        <i class="fas fa-exclamation-triangle message-icon"></i>
+                        <div>
+                            <div style="font-weight: 600; margin-bottom: 5px;">计算错误</div>
+                            <div>请输入有效的参数进行计算</div>
+                        </div>
+                    `;
+                    messageDiv.className = 'message-box message-error';
+                    
+                    // 重置实时盈亏分析模块
+                    resetRealTimeProfitLoss();
+                    return;
+                }
+                
+                // 更新保本价格显示
+                document.getElementById('breakevenPriceDisplay').textContent = formatNumber(results.profitLoss.breakevenPrice);
+                
+                // 更新实时盈亏分析模块
+                updateRealTimeProfitLoss(results.profitLoss);
+                
+                // 显示成功消息
+                messageDiv.innerHTML = `
+                    <i class="fas fa-check-circle message-icon"></i>
+                    <div>
+                        <div style="font-weight: 600; margin-bottom: 5px;">计算完成！</div>
+                        <div>房屋持有成本计算已完成，保本价格为 ${formatNumber(results.profitLoss.breakevenPrice)}</div>
+                    </div>
+                `;
+                messageDiv.className = 'message-box message-success';
+                
+                // 显示所有结果卡片
+                ['costBreakdownCard', 'loanResultsCard', 'interestTableCard', 'taxResultsCard', 'summaryResultsCard'].forEach(id => {
+                    document.getElementById(id).style.display = 'block';
+                });
+                
+                // 显示成本明细
+                const costBreakdownDiv = document.getElementById('costBreakdown');
+                costBreakdownDiv.innerHTML = `
+                    <div class="cost-category">
+                        <div class="category-title">购房成本</div>
+                        <div class="cost-item">
+                            <span class="label">房屋总价</span>
+                            <span class="value">${formatNumber(results.costs.housePrice)}</span>
+                        </div>
+                        <div class="cost-item">
+                            <span class="label">装修费用</span>
+                            <span class="value">${formatNumber(results.costs.decorationCost)}</span>
+                        </div>
+                        <div class="cost-total">
+                            <span>购房成本小计</span>
+                            <span>${formatNumber(results.costs.housePrice + results.costs.decorationCost)}</span>
+                        </div>
+                    </div>
+                    
+                    <div class="cost-category">
+                        <div class="category-title">贷款成本（合计${results.loanMonths}个月）</div>
+                        <div class="cost-item">
+                            <span class="label">商业贷款利息</span>
+                            <span class="value">${formatNumber(results.commercial.totalInterest)}</span>
+                        </div>
+                        <div class="cost-item">
+                            <span class="label">公积金贷款利息</span>
+                            <span class="value">${formatNumber(results.provident.totalInterest)}</span>
+                        </div>
+                        <div class="cost-item">
+                            <span class="label">到出售时累计利息</span>
+                            <span class="value">${formatNumber(results.cumulativeInterest)}</span>
+                        </div>
+                        <div class="cost-total">
+                            <span>贷款成本小计</span>
+                            <span>${formatNumber(results.cumulativeInterest)}</span>
+                        </div>
+                    </div>
+                    
+                    <div class="cost-category">
+                        <div class="category-title">收房费用</div>
+                        <div class="cost-item">
+                            <span class="label">维修基金 (${results.params.houseArea}㎡×¥${document.getElementById('maintenanceFund').value}/㎡)</span>
+                            <span class="value">${formatNumber(results.handoverCosts.maintenanceFund)}</span>
+                        </div>
+                        <div class="cost-item">
+                            <span class="label">物业费 (${results.params.propertyMonths}个月)</span>
+                            <span class="value">${formatNumber(results.handoverCosts.propertyFee)}</span>
+                        </div>
+                        <div class="cost-item">
+                            <span class="label">其他杂费</span>
+                            <span class="value">${formatNumber(results.handoverCosts.otherFees)}</span>
+                        </div>
+                        <div class="cost-total">
+                            <span>收房费用小计</span>
+                            <span>${formatNumber(results.handoverCosts.total)}</span>
+                        </div>
+                    </div>
+                `;
+                
+                // 显示贷款计算结果
+                const loanResultsDiv = document.getElementById('loanResults');
+                loanResultsDiv.innerHTML = `
+                    <div class="stat-box">
+                        <div class="stat-label">商业贷款月供</div>
+                        <div class="stat-value">${formatNumber(results.commercial.monthly)}</div>
+                        <div class="stat-desc">每月还款金额</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">公积金贷款月供</div>
+                        <div class="stat-value">${formatNumber(results.provident.monthly)}</div>
+                        <div class="stat-desc">每月还款金额</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">总月还款额</div>
+                        <div class="stat-value">${formatNumber(results.combined.monthly)}</div>
+                        <div class="stat-desc">商业+公积金月供</div>
+                    </div>
+                `;
+                
+                // 显示利息明细
+                const interestDetailsTbody = document.getElementById('interestDetails');
+                let interestHtml = '';
+                let cumulative = 0;
+                
+                const years = Object.keys(results.annualInterests).sort((a, b) => a - b);
+                years.forEach(year => {
+                    const interest = results.annualInterests[year];
+                    cumulative += interest;
+                    interestHtml += `
+                        <tr>
+                            <td>${year}年</td>
+                            <td>${formatNumber(interest)}</td>
+                            <td>${formatNumber(cumulative)}</td>
+                        </tr>
+                    `;
+                });
+                
+                if (years.length > 0) {
+                    interestHtml += `
+                        <tr style="background: linear-gradient(135deg, #f8f9fa, #e9ecef); font-weight: 600;">
+                            <td>累计</td>
+                            <td colspan="2">${formatNumber(results.cumulativeInterest)}</td>
+                        </tr>
+                    `;
+                } else {
+                    interestHtml = `
+                        <tr>
+                            <td colspan="3" style="text-align: center; padding: 20px;">无利息数据</td>
+                        </tr>
+                    `;
+                }
+                
+                interestDetailsTbody.innerHTML = interestHtml;
+                
+                // 显示税费计算
+                const taxResultsDiv = document.getElementById('taxResults');
+                taxResultsDiv.innerHTML = `
+                    <div class="stat-box">
+                        <div class="stat-label">增值税及附加</div>
+                        <div class="stat-value">${formatNumber(results.taxes.vat)}</div>
+                        <div class="stat-desc">${results.taxes.vatCondition}</div>
+                        <div class="tax-formula">${results.taxes.vatFormula}</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">个人所得税</div>
+                        <div class="stat-value">${formatNumber(results.taxes.personalTax)}</div>
+                        <div class="stat-desc">${results.taxes.personalTaxCondition}</div>
+                        <div class="tax-formula">${results.taxes.personalTaxFormula}</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">中介费</div>
+                        <div class="stat-value">${formatNumber(results.taxes.agencyFee)}</div>
+                        <div class="stat-desc">按售价2%计算</div>
+                        <div class="tax-formula">${results.taxes.agencyFormula}</div>
+                    </div>
+                    <div class="stat-box tax-module">
+                        <div class="stat-label" style="color: white;">契税(买方承担)</div>
+                        <div class="stat-value" style="color: white;">${formatNumber(results.taxes.deedTax)}</div>
+                        <div class="stat-desc" style="color: rgba(255, 255, 255, 0.9);">按售价1.5%计算(买方承担)</div>
+                        <div class="tax-formula">${results.taxes.deedFormula}</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">其他杂费</div>
+                        <div class="stat-value">${formatNumber(results.taxes.otherFees)}</div>
+                        <div class="stat-desc">权证印花税、登记费等</div>
+                    </div>
+                    <div class="stat-box" style="background: linear-gradient(135deg, #81c784, #4caf50); color: white; border: 2px solid #388e3c;">
+                        <div class="stat-label" style="color: white;">总税费(卖方承担)</div>
+                        <div class="stat-value" style="color: white;">${formatNumber(results.taxes.totalTax)}</div>
+                        <div class="stat-desc" style="color: rgba(255, 255, 255, 0.9);">卖方需承担的总税费</div>
+                    </div>
+                `;
+                
+                // 显示持有成本与盈亏分析
+                const summaryResultsDiv = document.getElementById('summaryResults');
+                const profitClass = results.profitLoss.amount >= 0 ? 'profit-positive' : 'profit-negative';
+                const profitIcon = results.profitLoss.amount >= 0 ? 'fa-arrow-up' : 'fa-arrow-down';
+                const profitText = results.profitLoss.amount >= 0 ? '盈利' : '亏损';
+                const profitColor = results.profitLoss.amount >= 0 ? '#28a745' : '#dc3545';
+                
+                summaryResultsDiv.innerHTML = `
+                    <div class="stat-box">
+                        <div class="stat-label">房屋购买总价</div>
+                        <div class="stat-value">${formatNumber(results.costs.housePrice)}</div>
+                        <div class="stat-desc">房屋购买价格</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">装修及收房费用</div>
+                        <div class="stat-value">${formatNumber(results.costs.decorationCost + results.handoverCosts.total)}</div>
+                        <div class="stat-desc">装修+维修基金+物业费</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">累计贷款利息</div>
+                        <div class="stat-value">${formatNumber(results.cumulativeInterest)}</div>
+                        <div class="stat-desc">到出售时累计支付利息</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">总税费成本</div>
+                        <div class="stat-value">${formatNumber(results.taxes.totalTax)}</div>
+                        <div class="stat-desc">出售时需缴纳的税费</div>
+                    </div>
+                    <div class="stat-box" style="background: linear-gradient(135deg, #e3f2fd, #bbdefb);">
+                        <div class="stat-label" style="color: #1976d2;">总持有成本</div>
+                        <div class="stat-value" style="color: #1976d2; font-weight: 800;">${formatNumber(results.costs.totalHoldingCost)}</div>
+                        <div class="stat-desc" style="color: #1565c0;">所有成本总和（保本价格）</div>
+                    </div>
+                    <div class="stat-box" style="border: 2px solid ${profitColor};">
+                        <div class="stat-label" style="color: ${profitColor};">盈亏分析</div>
+                        <div class="stat-value" style="color: ${profitColor};">${formatNumber(results.profitLoss.amount)}</div>
+                        <div class="stat-desc" style="color: ${profitColor};">
+                            <i class="fas ${profitIcon}"></i> ${profitText} ${results.profitLoss.rate.toFixed(2)}%
+                            <br>出售价格: ${formatNumber(results.profitLoss.salePrice)}
+                        </div>
+                    </div>
+                `;
+                
+                // 3秒后隐藏计算状态消息
+                setTimeout(() => {
+                    statusDiv.style.display = 'none';
+                }, 3000);
+            }, 100);
+        }
+        
+        // 重置表单
+        function resetForm() {
+            document.getElementById('housePrice').value = 0;
+            document.getElementById('downPayment').value = 0;
+            document.getElementById('decorationCost').value = 0;
+            document.getElementById('houseArea').value = 0;
+            document.getElementById('propertyFee').value = 3;
+            document.getElementById('commercialLoan').value = 0;
+            document.getElementById('commercialRate').value = 2.9;
+            document.getElementById('providentLoan').value = 0;
+            document.getElementById('providentRate').value = 2.6;
+            document.getElementById('loanYears').value = 30;
+            
+            // 设置默认日期为当前日期附近
+            const today = new Date();
+            const nextMonth = new Date(today);
+            nextMonth.setMonth(today.getMonth() + 1);
+            const nextYear = new Date(today);
+            nextYear.setFullYear(today.getFullYear() + 1);
+            const twoYearsLater = new Date(today);
+            twoYearsLater.setFullYear(today.getFullYear() + 2);
+            
+            document.getElementById('purchaseDate').value = today.toISOString().split('T')[0];
+            document.getElementById('handoverDate').value = nextMonth.toISOString().split('T')[0];
+            document.getElementById('loanStartDate').value = today.toISOString().split('T')[0];
+            document.getElementById('saleDate').value = twoYearsLater.toISOString().split('T')[0];
+            
+            document.getElementById('vatExempt').value = 'auto';
+            document.getElementById('personalTaxExempt').value = 'auto';
+            document.getElementById('salePrice').value = 0;
+            document.getElementById('maintenanceFund').value = 60;
+            document.getElementById('otherFees').value = 1000;
+            
+            // 重置保本价格显示
+            document.getElementById('breakevenPriceDisplay').textContent = '¥0.00';
+            
+            // 重置实时盈亏分析模块
+            resetRealTimeProfitLoss();
+            
+            // 隐藏所有结果卡片
+            ['costBreakdownCard', 'loanResultsCard', 'interestTableCard', 'taxResultsCard', 'summaryResultsCard'].forEach(id => {
+                document.getElementById(id).style.display = 'none';
+            });
+            
+            // 显示重置成功消息
+            const statusDiv = document.getElementById('calculationStatus');
+            const messageDiv = document.getElementById('statusMessage');
+            
+            messageDiv.innerHTML = `
+                <i class="fas fa-check-circle message-icon"></i>
+                <div>
+                    <div style="font-weight: 600; margin-bottom: 5px;">参数已重置</div>
+                    <div>所有参数已恢复为默认值（数值参数为0）</div>
+                </div>
+            `;
+            messageDiv.className = 'message-box message-success';
+            statusDiv.style.display = 'block';
+            
+            setTimeout(() => {
+                statusDiv.style.display = 'none';
+            }, 2000);
+        }
+        
+        // 标签页切换功能
+        function setupTabs() {
+            const tabButtons = document.querySelectorAll('.tab-button');
+            const tabContents = document.querySelectorAll('.tab-content');
+            
+            tabButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    const tabId = button.getAttribute('data-tab');
+                    
+                    // 移除所有按钮的active类
+                    tabButtons.forEach(btn => btn.classList.remove('active'));
+                    // 隐藏所有内容
+                    tabContents.forEach(content => content.classList.remove('active'));
+                    
+                    // 激活当前按钮和内容
+                    button.classList.add('active');
+                    document.getElementById(tabId + 'Tab').classList.add('active');
+                });
+            });
+        }
+        
+        // 初始化函数
+        function initApp() {
+            // 绑定计算按钮事件
+            document.getElementById('calculateBtn').addEventListener('click', displayResults);
+            
+            // 绑定重置按钮事件
+            document.getElementById('resetBtn').addEventListener('click', resetForm);
+            
+            // 设置标签页
+            setupTabs();
+            
+            // 为所有输入框添加输入事件，实时计算
+            const inputs = document.querySelectorAll('.input-panel input, .input-panel select');
+            inputs.forEach(input => {
+                input.addEventListener('change', displayResults);
+                input.addEventListener('input', function() {
+                    clearTimeout(this.timer);
+                    this.timer = setTimeout(displayResults, 300);
+                });
+            });
+            
+            // 初始计算一次
+            setTimeout(displayResults, 100);
+        }
+        
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
